@@ -96,7 +96,7 @@ i.onerror=erro;i.src=u})}
 $('arq').onchange=async e=>{let falhou=0;for(const a of [...e.target.files]){try{fotos.push(await reduzir(a))}catch(x){falhou++}}e.target.value='';mostrar();
 if(falhou)alert(falhou+' arquivo(s) não abriram. Use fotos em JPG ou PNG.')};
 mostrar();
-const KS=K+'-salvas',KC=K+'-codigo';let id,atual,salvas=[];
+const KS=K+'-salvas';let id,atual,salvas=[];
 const novoId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 try{salvas=JSON.parse(localStorage.getItem(KS))||[]}catch(e){}
 function listar(){$('salvas').innerHTML=salvas.length?'':'<p style="font-size:13px">Nenhuma ainda.</p>';
@@ -104,14 +104,12 @@ for(const p of salvas){const b=document.createElement('button');b.className='sal
 b.textContent='PC '+(p.c[0]||'s/ nº')+' – '+(p.c[1]||'sem nome')+' – '+p.total;
 b.onclick=()=>{if(p.id!==id&&!salvas.some(x=>x.id===id)&&($('nome').value||num($('total').textContent))&&!confirm('A PC na tela não foi salva. Trocar mesmo assim?'))return;iniciar(p);fotos=[];mostrar();scrollTo(0,0)};
 $('salvas').appendChild(b)}}
-async function numerar(){let codigo='';try{codigo=localStorage.getItem(KC)||''}catch(e){}
-if(!codigo)codigo=prompt('Digite o código da empresa:')||'';if(!codigo)return false;
-const a=num($('adi').value),t=num($('total').textContent.replace('R$',''));
-const d={codigo,id,nome:$('nome').value,funcao:$('funcao').value,saida:$('saida').value,retorno:$('retorno').value,destino:$('destino').value,servico:$('servico').value,
+async function numerar(){const a=num($('adi').value),t=num($('total').textContent.replace('R$',''));
+const d={id,nome:$('nome').value,funcao:$('funcao').value,saida:$('saida').value,retorno:$('retorno').value,destino:$('destino').value,servico:$('servico').value,
 total:t,adiantamento:a,receber:Math.max(t-a,0),obs:$('obs').value,itens:atual.itens.filter(x=>num(x[2])).map(x=>x[0]+': '+(x[1]||1)+' x '+x[2]).join(' | ')};
 let j;try{j=await(await fetch(SERVIDOR,{method:'POST',body:JSON.stringify(d)})).json()}catch(e){alert('Sem conexão com a planilha. A PC não foi numerada; tente de novo.');return false}
-if(j.erro||!j.pc){try{localStorage.removeItem(KC)}catch(e){}alert(j.erro==='codigo'?'Código errado. Tente de novo.':'A planilha não respondeu direito.');return false}
-try{localStorage.setItem(KC,codigo)}catch(e){}$('pc').value=j.pc;calc();return true}
+if(j.erro||!j.pc){alert(j.erro==='codigo'?'A planilha ainda está pedindo senha. Atualize o código dela.':'A planilha não respondeu direito.');return false}
+$('pc').value=j.pc;calc();return true}
 async function salvar(){if(!$('nome').value.trim()){alert('Preencha o nome do funcionário.');return}
 if(!num($('total').textContent.replace('R$',''))){alert('Coloque pelo menos um gasto com valor.');return}
 $('pdf').disabled=true;const ok=!SERVIDOR||await numerar();$('pdf').disabled=false;if(!ok)return;
