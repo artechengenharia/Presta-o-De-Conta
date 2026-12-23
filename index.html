@@ -19,7 +19,7 @@ button.p{background:#0a7a3a;color:#fff;font-weight:bold;font-size:17px;padding:1
 #anexos:not(.tem){display:none}#fotos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 #fotos figure{margin:0;position:relative;border:1px solid #ccc;padding:4px;text-align:center;break-inside:avoid}
 #fotos img{max-width:100%;max-height:320px}#fotos button{position:absolute;top:4px;right:4px}
-#todas div{border-bottom:1px solid #ddd;padding:8px 0;font-size:14px}#todas small{display:block;color:#555}#busca{margin:10px 0}.salva{display:block;width:100%;text-align:left;margin-bottom:6px}.bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+#todas div{cursor:pointer;border-bottom:1px solid #ddd;padding:8px 0;font-size:14px}#todas small{display:block;color:#555}#busca{margin:10px 0}.salva{display:block;width:100%;text-align:left;margin-bottom:6px}.bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
 @media(max-width:600px){.g{grid-template-columns:1fr}.item{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px;margin-bottom:14px}.item input:first-child{grid-column:1/3;grid-row:1}.item button{grid-column:3;grid-row:1}.item output{grid-column:3;grid-row:2;font-size:11px}}
 @media print{@page{size:A4;margin:10mm}.item input:first-child,.item output{grid-column:auto;grid-row:auto;font-size:12px;margin:0}body{background:#fff;padding:0;font-size:12px}main{padding:0;max-width:none}
 .no,input::placeholder,textarea::placeholder{display:none;color:transparent}input,textarea{border:0;border-bottom:1px solid #ccc;border-radius:0;padding:2px}
@@ -48,9 +48,9 @@ button.p{background:#0a7a3a;color:#fff;font-weight:bold;font-size:17px;padding:1
 <p style="font-size:12px">Data: <span id="hoje"></span></p>
 <section id="anexos"><h2>Comprovantes anexos</h2><div id="fotos"></div></section>
 <div class="bar no"><button class="p" id="pdf">Salvar e gerar PDF</button><button id="limpar">Nova PC</button></div>
-<div class="no"><h2>Todas as PCs da equipe</h2><button id="ver">Ver todas as PCs</button><input id="busca" placeholder="Procurar por nome, número ou obra" hidden><div id="todas"></div></div>
+<div class="no"><h2>Todas as PCs da equipe</h2><button id="ver">Ver todas as PCs</button><p style="font-size:13px">Toque em uma PC para abrir e gerar o PDF.</p><input id="busca" placeholder="Procurar por nome, número ou obra" hidden><div id="todas"></div></div>
 <div class="no"><h2>PCs salvas neste aparelho</h2><div id="salvas"></div></div>
-<p class="no" style="font-size:12px;color:#555">Ao salvar, os dados da PC vão para a planilha da empresa. As fotos ficam só neste aparelho.</p>
+<p class="no" style="font-size:12px;color:#555">Ao salvar, os dados e as fotos da PC ficam guardados na conta Google responsável pela planilha.</p>
 </main>
 <script>
 const $=s=>document.getElementById(s),K='artech-pc';
@@ -78,18 +78,19 @@ if(r)p.push(inteiro(r)+(r>=1e6&&r%1e6==0?' de':'')+(r==1?' real':' reais'));if(c
 function linha(d='',q='',u=''){const e=document.createElement('div');e.className='item';
 e.innerHTML='<input placeholder="Descrição" list="sug"><input placeholder="Qtd" inputmode="decimal"><input placeholder="Valor R$" inputmode="decimal"><output></output><button class="no" title="Apagar">✕</button>';
 const i=e.querySelectorAll('input');i[0].value=d;i[1].value=q;i[2].value=u;e.querySelector('button').onclick=()=>{e.remove();calc()};$('itens').appendChild(e)}
+let vendo=false;
 function calc(){let tot=0;const itens=[];
 for(const e of document.querySelectorAll('.item')){const [d,q,u]=[...e.querySelectorAll('input')].map(x=>x.value);
 const qt=q.trim()?num(q):1,v=Math.round(qt*num(u)*100)/100;tot+=v;e.querySelector('output').textContent=v?brl(v):'';e.classList.toggle('vazio',!v&&!q);itens.push([d,q,u])}
 tot=Math.round(tot*100)/100;const a=num($('adi').value);
 $('total').textContent=brl(tot);$('ext').textContent=tot?'('+extenso(tot)+')':'';$('saldo').textContent=brl(Math.max(a-tot,0));$('rec').textContent=brl(Math.max(tot-a,0));
-try{localStorage.setItem(K,JSON.stringify(atual={id,c:campos.map(x=>$(x).value),itens}))}catch(e){}}
+atual={id,c:campos.map(x=>$(x).value),itens};if(!vendo)try{localStorage.setItem(K,JSON.stringify(atual))}catch(e){}}
 const KF=K+'-fotos';let fotos=[];
 try{fotos=JSON.parse(localStorage.getItem(KF))||[]}catch(e){}
 function mostrar(){$('fotos').innerHTML='';fotos.forEach((src,n)=>{const f=document.createElement('figure'),i=new Image(),x=document.createElement('button');
 i.src=src;i.alt='Comprovante '+(n+1);x.textContent='✕';x.className='no';x.title='Apagar foto';x.onclick=()=>{fotos.splice(n,1);mostrar()};
 f.append(i,x);$('fotos').appendChild(f)});$('anexos').classList.toggle('tem',fotos.length>0);$('aviso').textContent='';
-try{localStorage.setItem(KF,JSON.stringify(fotos))}catch(e){$('aviso').textContent='Muitas fotos: gere o PDF antes de fechar a página, senão elas se perdem.'}}
+if(!vendo)try{localStorage.setItem(KF,JSON.stringify(fotos))}catch(e){$('aviso').textContent='Muitas fotos: gere o PDF antes de fechar a página, senão elas se perdem.'}}
 function reduzir(arq){return new Promise((ok,erro)=>{const i=new Image(),u=URL.createObjectURL(arq);
 i.onload=()=>{const k=Math.min(1,1400/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;
 const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',0.75))};
@@ -106,14 +107,16 @@ b.textContent='PC '+(p.c[0]||'s/ nº')+' – '+(p.c[1]||'sem nome')+' – '+p.to
 b.onclick=()=>{if(p.id!==id&&!salvas.some(x=>x.id===id)&&($('nome').value||num($('total').textContent))&&!confirm('A PC na tela não foi salva. Trocar mesmo assim?'))return;iniciar(p);fotos=[];mostrar();scrollTo(0,0)};
 $('salvas').appendChild(b)}}
 async function numerar(){const a=num($('adi').value),t=num($('total').textContent.replace('R$',''));
-const d={id,nome:$('nome').value,funcao:$('funcao').value,saida:$('saida').value,retorno:$('retorno').value,destino:$('destino').value,servico:$('servico').value,
+const d={id,dados:{c:atual.c,itens:atual.itens.slice(0,60)},fotos:fotos.slice(0,10),nome:$('nome').value,funcao:$('funcao').value,saida:$('saida').value,retorno:$('retorno').value,destino:$('destino').value,servico:$('servico').value,
 total:t,adiantamento:a,receber:Math.max(t-a,0),obs:$('obs').value,itens:atual.itens.filter(x=>num(x[2])).map(x=>x[0]+': '+(x[1]||1)+' x '+x[2]).join(' | ')};
 let j;try{j=await(await fetch(SERVIDOR,{method:'POST',body:JSON.stringify(d)})).json()}catch(e){alert('Sem conexão com a planilha. A PC não foi numerada; tente de novo.');return false}
 if(j.erro||!j.pc){alert(j.erro==='codigo'?'A planilha ainda está pedindo senha. Atualize o código dela.':'A planilha não respondeu direito.');return false}
 $('pc').value=j.pc;calc();return true}
-async function salvar(){if(!$('nome').value.trim()){alert('Preencha o nome do funcionário.');return}
+async function salvar(){if(vendo){window.print();return}
+if(SERVIDOR&&fotos.length>10){alert('Envie no máximo 10 fotos por PC.');return}
+if(!$('nome').value.trim()){alert('Preencha o nome do funcionário.');return}
 if(!num($('total').textContent.replace('R$',''))){alert('Coloque pelo menos um gasto com valor.');return}
-$('pdf').disabled=true;const ok=!SERVIDOR||await numerar();$('pdf').disabled=false;if(!ok)return;
+$('pdf').disabled=true;$('pdf').textContent='Salvando...';const ok=!SERVIDOR||await numerar();$('pdf').disabled=false;$('pdf').textContent='Salvar e gerar PDF';if(!ok)return;
 salvas=[{...atual,total:$('total').textContent},...salvas.filter(x=>x.id!==id)];
 try{localStorage.setItem(KS,JSON.stringify(salvas))}catch(e){alert('Não consegui guardar neste aparelho. Guarde o PDF.')}
 listar();const t=document.title;document.title='PC '+$('pc').value.replace('/','-')+' - '+$('nome').value;window.print();document.title=t}
@@ -122,14 +125,23 @@ function iniciar(s){id=s&&s.id||novoId();$('itens').innerHTML='';campos.forEach(
 (s&&s.itens.length?s.itens:ITENS.map(x=>[x])).forEach(a=>linha(...a));calc()}
 document.addEventListener('input',calc);
 $('mais').onclick=()=>{linha();calc()};$('pdf').onclick=salvar;
-$('limpar').onclick=()=>{if(confirm('Começar uma PC nova? O que não foi salvo será apagado.')){iniciar();fotos=[];mostrar()}};
+$('limpar').onclick=()=>{if(vendo){location.reload();return}if(confirm('Começar uma PC nova? O que não foi salvo será apagado.')){iniciar();fotos=[];mostrar()}};
 $('hoje').textContent=new Date().toLocaleDateString('pt-BR');
 let s=null;try{s=JSON.parse(localStorage.getItem(K))}catch(e){}let todas=[];const KV=K+'-ver';
 function pintar(){const q=$('busca').value.toLowerCase();$('todas').innerHTML='';
 const l=todas.filter(p=>(p.pc+' '+p.nome+' '+p.destino).toLowerCase().includes(q));
 if(!l.length)$('todas').textContent='Nenhuma PC encontrada.';
 for(const p of l){const d=document.createElement('div'),b=document.createElement('b'),m=document.createElement('small');
-b.textContent='PC '+p.pc+' – '+p.nome+' – '+brl(Number(p.total)||0);m.textContent=[p.destino,p.itens].filter(Boolean).join(' · ');d.append(b,m);$('todas').appendChild(d)}}
+b.textContent='PC '+p.pc+' – '+p.nome+' – '+brl(Number(p.total)||0);m.textContent=[p.destino,p.itens].filter(Boolean).join(' · ');d.append(b,m);d.onclick=()=>abrir(p.pc);$('todas').appendChild(d)}}
+async function abrir(pc){$('todas').style.opacity=.4;let j;
+try{j=await(await fetch(SERVIDOR,{method:'POST',body:JSON.stringify({ver:true,senha:localStorage.getItem(KV),abrir:pc})})).json()}catch(e){j=null}
+$('todas').style.opacity=1;
+if(!j||!j.dados){alert(j&&j.erro==='antiga'?'Essa PC foi salva antes desta atualização e não pode ser aberta. Veja na planilha.':'Não consegui abrir essa PC.');return}
+vendo=true;iniciar({id:'ver',c:j.dados.c,itens:j.dados.itens});$('pc').value=j.pc;fotos=j.fotos;mostrar();
+document.querySelectorAll('input:not(#busca),textarea').forEach(x=>x.readOnly=true);
+document.querySelectorAll('.item button,#fotos button,#mais,.add').forEach(x=>x.hidden=true);
+document.querySelector('.add').parentElement.hidden=true;$('salvas').parentElement.hidden=true;
+$('pdf').textContent='Gerar PDF';$('limpar').textContent='Fechar e voltar';scrollTo(0,0)}
 $('busca').oninput=pintar;
 $('ver').onclick=async()=>{let senha='';try{senha=localStorage.getItem(KV)||''}catch(e){}
 if(!senha)senha=prompt('Senha para ver as PCs:')||'';if(!senha)return;$('ver').disabled=true;
